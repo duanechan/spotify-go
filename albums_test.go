@@ -2,63 +2,102 @@ package spotify
 
 import (
 	"errors"
-	"fmt"
+	"io"
 	"net/http"
 	"testing"
 )
 
 func TestGetAlbum(t *testing.T) {
-	t.Run("success", func(t *testing.T) {
-		albumID := "123"
-		albumName := "Nevermind"
-		path := "/v1/albums/" + albumID
-		c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-			if r.URL.Path != path {
-				t.Errorf("GetAlbum() = path: %s, want %s", r.URL.Path, path)
+	tests := []struct {
+		name       string
+		id         string
+		status     int
+		body       string
+		wantPath   string
+		wantName   string
+		wantErr    bool
+		wantAPIErr *APIError
+	}{
+		{
+			name:     "success",
+			id:       "123",
+			status:   http.StatusOK,
+			body:     `{"id":"123","name":"Nevermind"}`,
+			wantPath: "/v1/albums/123",
+			wantName: "Nevermind",
+		},
+		{
+			name:     "escaped ID",
+			id:       "abc/tracks",
+			status:   http.StatusOK,
+			body:     `{}`,
+			wantPath: "/v1/albums/abc%2Ftracks",
+		},
+		{
+			name:       "not found",
+			id:         "124",
+			status:     http.StatusNotFound,
+			body:       `{"error":{"status":404,"message":"Resource not found"}}`,
+			wantPath:   "/v1/albums/124",
+			wantErr:    true,
+			wantAPIErr: &APIError{Status: http.StatusNotFound, Message: "Resource not found"},
+		},
+		{
+			name:       "empty error object",
+			id:         "125",
+			status:     http.StatusInternalServerError,
+			body:       `{}`,
+			wantPath:   "/v1/albums/125",
+			wantErr:    true,
+			wantAPIErr: &APIError{Status: http.StatusInternalServerError},
+		},
+		{
+			name:     "non-JSON error",
+			id:       "126",
+			status:   http.StatusBadGateway,
+			body:     "Bad Gateway",
+			wantPath: "/v1/albums/126",
+			wantErr:  true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if got := r.URL.EscapedPath(); got != tt.wantPath {
+					t.Errorf("path = %s, want %s", got, tt.wantPath)
+				}
+				w.WriteHeader(tt.status)
+				io.WriteString(w, tt.body)
+			})
+
+			album, err := c.GetAlbum(t.Context(), tt.id)
+
+			if tt.wantErr {
+				if err == nil {
+					t.Fatal("GetAlbum() error = nil, want error")
+				}
+				if album != nil {
+					t.Errorf("GetAlbum() album = %v, want nil", album)
+				}
+				if tt.wantAPIErr != nil {
+					got, ok := errors.AsType[APIError](err)
+					if !ok {
+						t.Fatalf("GetAlbum() error = %v, want APIError", err)
+					}
+					if got != *tt.wantAPIErr {
+						t.Errorf("APIError = %+v, want %+v", got, *tt.wantAPIErr)
+					}
+				}
+				return
 			}
-			fmt.Fprint(w, `{"id":"`+albumID+`","name":"`+albumName+`"}`)
-		})
 
-		album, err := c.GetAlbum(t.Context(), albumID)
-		if err != nil {
-			t.Fatalf("GetAlbum() = expected err to be nil, got %v", err)
-		}
-
-		if album.ID != albumID {
-			t.Errorf("GetAlbum() = id: %s, want %s", album.ID, albumID)
-		}
-		if album.Name != albumName {
-			t.Errorf("GetAlbum() = name: %s, want %s", album.Name, albumName)
-		}
-	})
-
-	t.Run("not found", func(t *testing.T) {
-		albumID := "124"
-		path := "/v1/albums/" + albumID
-		wantErr := APIError{Status: http.StatusNotFound, Message: "Resource not found"}
-		c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-			if r.URL.Path != path {
-				t.Errorf("GetAlbum() = path: %s, want %s", r.URL.Path, path)
+			if err != nil {
+				t.Fatalf("GetAlbum() error = %v, want nil", err)
 			}
-
-			w.WriteHeader(http.StatusNotFound)
-			w.Write([]byte(`{"error":{"status":404,"message":"Resource not found"}}`))
+			if album.Name != tt.wantName {
+				t.Errorf("name = %q, want %q", album.Name, tt.wantName)
+			}
 		})
-
-		album, err := c.GetAlbum(t.Context(), albumID)
-		if err == nil {
-			t.Fatal("GetAlbum() = expected err to be non-nil")
-		}
-		if album != nil {
-			t.Fatalf("GetAlbum() = expected album to be nil, got %v", album)
-		}
-
-		gotErr, ok := errors.AsType[APIError](err)
-		if !ok {
-			t.Fatalf("GetAlbum() = err: %v, want %v", gotErr, wantErr)
-		}
-		if gotErr != wantErr {
-			t.Errorf("GetAlbum() = err: %v, want %v", gotErr, wantErr)
-		}
-	})
+	}
 }
