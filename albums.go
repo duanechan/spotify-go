@@ -24,3 +24,19 @@ func (c *Client) GetAlbum(ctx context.Context, id string) (*Album, error) {
 
 	return &album, nil
 }
+
+func (c *Client) GetAlbumTracks(ctx context.Context, id string, opts PageOptions) (*Page[Track], error) {
+	target := albumsPath + "/" + url.PathEscape(id) + "/tracks" + opts.encode()
+	res, err := c.request(ctx, http.MethodGet, target)
+	if err != nil {
+		return nil, err
+	}
+	defer res.Body.Close()
+
+	var page Page[Track]
+	if err := json.NewDecoder(res.Body).Decode(&page); err != nil {
+		return nil, err
+	}
+
+	return &page, nil
+}

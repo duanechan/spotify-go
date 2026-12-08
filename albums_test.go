@@ -101,3 +101,87 @@ func TestGetAlbum(t *testing.T) {
 		})
 	}
 }
+
+func TestGetAlbumTracks(t *testing.T) {
+	const okBody = `{"items":[{"name":"Song"}],"total":1}`
+
+	tests := []struct {
+		name      string
+		id        string
+		opts      PageOptions
+		status    int
+		body      string
+		wantPath  string
+		wantQuery string
+		wantErr   bool
+	}{
+		{
+			name:     "no options",
+			id:       "123",
+			status:   http.StatusOK,
+			body:     okBody,
+			wantPath: "/v1/albums/123/tracks",
+		},
+		{
+			name:      "with paging",
+			id:        "123",
+			opts:      PageOptions{Limit: 10, Offset: 5},
+			status:    http.StatusOK,
+			body:      okBody,
+			wantPath:  "/v1/albums/123/tracks",
+			wantQuery: "limit=10&offset=5",
+		},
+		{
+			name:     "escaped ID",
+			id:       "a/b",
+			status:   http.StatusOK,
+			body:     okBody,
+			wantPath: "/v1/albums/a%2Fb/tracks",
+		},
+		{
+			name:     "not found",
+			id:       "124",
+			status:   http.StatusNotFound,
+			body:     `{"error":{"status":404,"message":"Resource not found"}}`,
+			wantPath: "/v1/albums/124/tracks",
+			wantErr:  true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if got := r.URL.EscapedPath(); got != tt.wantPath {
+					t.Errorf("path = %q, want %q", got, tt.wantPath)
+				}
+				if got := r.URL.RawQuery; got != tt.wantQuery {
+					t.Errorf("query = %q, want %q", got, tt.wantQuery)
+				}
+				w.WriteHeader(tt.status)
+				io.WriteString(w, tt.body)
+			})
+
+			page, err := c.GetAlbumTracks(t.Context(), tt.id, tt.opts)
+
+			if tt.wantErr {
+				if err == nil {
+					t.Fatal("GetAlbumTracks() error = nil, want error")
+				}
+				if page != nil {
+					t.Errorf("GetAlbumTracks() page = %v, want nil", page)
+				}
+				return
+			}
+
+			if err != nil {
+				t.Fatalf("GetAlbumTracks() error = %v, want nil", err)
+			}
+			if len(page.Items) != 1 {
+				t.Fatalf("len(Items) = %d, want 1", len(page.Items))
+			}
+			if got := page.Items[0].Name; got != "Song" {
+				t.Errorf("Items[0].Name = %q, want %q", got, "Song")
+			}
+		})
+	}
+}
