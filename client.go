@@ -39,10 +39,16 @@ func (c Client) request(ctx context.Context, method, path string) (*http.Respons
 
 	if res.StatusCode > 299 || res.StatusCode < http.StatusOK {
 		defer res.Body.Close()
+
 		var errRes errorResponse
 		if err := json.NewDecoder(res.Body).Decode(&errRes); err != nil {
 			return nil, fmt.Errorf("failed to decode error response: %d", res.StatusCode)
 		}
+
+		if errRes.Error.Status == 0 {
+			errRes.Error.Status = res.StatusCode
+		}
+
 		return nil, errRes.Error
 	}
 

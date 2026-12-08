@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
-	"strings"
 	"testing"
 	"time"
 )
@@ -43,9 +42,11 @@ func TestRequest(t *testing.T) {
 		if r.URL.Path != path {
 			t.Errorf("Request() = path: %s, want %s", r.URL.Path, path)
 		}
-		actualToken := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-		if actualToken != accessToken {
-			t.Errorf("Request() = accessToken: %s, want %s", actualToken, accessToken)
+
+		wantToken := "Bearer " + accessToken
+		gotToken := r.Header.Get("Authorization")
+		if wantToken != gotToken {
+			t.Errorf("Request() = accessToken: %s, want %s", wantToken, gotToken)
 		}
 	}))
 
