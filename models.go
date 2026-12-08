@@ -66,7 +66,7 @@ type Copyright struct {
 	Type string `json:"type"`
 }
 
-type ExternalIds struct {
+type ExternalIDs struct {
 	ISRC string `json:"isrc"`
 	EAN  string `json:"ean"`
 	UPC  string `json:"upc"`
@@ -89,7 +89,7 @@ type Album struct {
 	Artists              []Artist     `json:"artists"`
 	Tracks               Tracks       `json:"tracks"`
 	Copyrights           []Copyright  `json:"copyrights"`
-	ExternalIDs          ExternalIds  `json:"external_ids"`
+	ExternalIDs          ExternalIDs  `json:"external_ids"`
 	Genres               []string     `json:"genres"`
 	Label                string       `json:"label"`
 	Popularity           int64        `json:"popularity"`
