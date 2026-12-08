@@ -31,7 +31,7 @@ type LinkedFrom struct {
 	URI          string       `json:"uri"`
 }
 
-type Item struct {
+type Track struct {
 	Artists          []Artist     `json:"artists"`
 	AvailableMarkets []string     `json:"available_markets"`
 	DiscNumber       int64        `json:"disc_number"`
@@ -49,16 +49,6 @@ type Item struct {
 	Type             string       `json:"type"`
 	URI              string       `json:"uri"`
 	IsLocal          bool         `json:"is_local"`
-}
-
-type Tracks struct {
-	Href     string `json:"href"`
-	Limit    int64  `json:"limit"`
-	Next     string `json:"next"`
-	Offset   int64  `json:"offset"`
-	Previous string `json:"previous"`
-	Total    int64  `json:"total"`
-	Items    []Item `json:"items"`
 }
 
 type Copyright struct {
@@ -87,7 +77,7 @@ type Album struct {
 	Type                 string       `json:"type"`
 	URI                  string       `json:"uri"`
 	Artists              []Artist     `json:"artists"`
-	Tracks               Tracks       `json:"tracks"`
+	Tracks               Page[Track]  `json:"tracks"`
 	Copyrights           []Copyright  `json:"copyrights"`
 	ExternalIDs          ExternalIDs  `json:"external_ids"`
 	Genres               []string     `json:"genres"`
