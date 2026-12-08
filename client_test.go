@@ -9,6 +9,15 @@ import (
 	"time"
 )
 
+func newTestClient(t *testing.T, handler http.HandlerFunc) *Client {
+	t.Helper()
+	s := httptest.NewServer(handler)
+	t.Cleanup(s.Close)
+	c := NewClient("testaccesstoken", 10*time.Second)
+	c.baseURL = s.URL
+	return c
+}
+
 func TestNewClient(t *testing.T) {
 	expected := &Client{
 		accessToken: "testaccesstoken",
@@ -26,10 +35,8 @@ func TestNewClient(t *testing.T) {
 
 func TestRequest(t *testing.T) {
 	accessToken := "testaccesstoken"
-	timeout := 10 * time.Second
 	path := "/v1/albums"
-
-	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	c := newTestClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			t.Errorf("Request() = method: %s, want %s", r.Method, http.MethodGet)
 		}
@@ -41,10 +48,6 @@ func TestRequest(t *testing.T) {
 			t.Errorf("Request() = accessToken: %s, want %s", actualToken, accessToken)
 		}
 	}))
-	defer s.Close()
-
-	c := NewClient(accessToken, timeout)
-	c.baseURL = s.URL
 
 	res, err := c.Request(t.Context(), http.MethodGet, path)
 	if err != nil {
