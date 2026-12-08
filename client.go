@@ -24,7 +24,7 @@ func NewClient(accessToken string, timeout time.Duration) *Client {
 	}
 }
 
-func (c Client) request(ctx context.Context, method, path string) (*http.Response, error) {
+func (c *Client) request(ctx context.Context, method, path string) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, nil)
 	if err != nil {
 		return nil, err
@@ -53,4 +53,19 @@ func (c Client) request(ctx context.Context, method, path string) (*http.Respons
 	}
 
 	return res, nil
+}
+
+func (c *Client) get[T any](ctx context.Context, path string) (*T, error) {
+	res, err := c.request(ctx, http.MethodGet, path)
+	if err != nil {
+		return nil, err
+	}
+	defer res.Body.Close()
+
+	var resource T
+	if err := json.NewDecoder(res.Body).Decode(&resource); err != nil {
+		return nil, err
+	}
+
+	return &resource, nil
 }
