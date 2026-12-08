@@ -24,7 +24,7 @@ func NewClient(accessToken string, timeout time.Duration) *Client {
 	}
 }
 
-func (c Client) Request(ctx context.Context, method, path string) (*http.Response, error) {
+func (c Client) request(ctx context.Context, method, path string) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, nil)
 	if err != nil {
 		return nil, err

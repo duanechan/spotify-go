@@ -49,7 +49,7 @@ func TestRequest(t *testing.T) {
 		}
 	}))
 
-	res, err := c.Request(t.Context(), http.MethodGet, path)
+	res, err := c.request(t.Context(), http.MethodGet, path)
 	if err != nil {
 		t.Fatalf("Request() = expected err to be nil, got %v", err)
 	}
