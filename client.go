@@ -2,6 +2,7 @@ package spotify
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"time"
@@ -37,8 +38,12 @@ func (c Client) Request(ctx context.Context, method, path string) (*http.Respons
 	}
 
 	if res.StatusCode > 299 || res.StatusCode < http.StatusOK {
-		res.Body.Close()
-		return nil, fmt.Errorf("unexpected status: %d", res.StatusCode)
+		defer res.Body.Close()
+		var errRes errorResponse
+		if err := json.NewDecoder(res.Body).Decode(&errRes); err != nil {
+			return nil, fmt.Errorf("failed to decode error response: %d", res.StatusCode)
+		}
+		return nil, errRes.Error
 	}
 
 	return res, nil
