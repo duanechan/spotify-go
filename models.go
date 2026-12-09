@@ -84,3 +84,8 @@ type Album struct {
 	Label                string       `json:"label"`
 	Popularity           int64        `json:"popularity"`
 }
+
+type SavedAlbum struct {
+	AddedAt string `json:"added_at"`
+	Album   Album  `json:"album"`
+}
