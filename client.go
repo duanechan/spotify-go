@@ -9,14 +9,18 @@ import (
 )
 
 type Client struct {
-	accessToken string
+	accessToken TokenSource
 	baseURL     string
 	httpClient  *http.Client
 }
 
 func NewClient(accessToken string, timeout time.Duration) *Client {
+	return NewClientWithTokenSource(StaticToken(accessToken), timeout)
+}
+
+func NewClientWithTokenSource(src TokenSource, timeout time.Duration) *Client {
 	return &Client{
-		accessToken: accessToken,
+		accessToken: src,
 		baseURL:     "https://api.spotify.com",
 		httpClient: &http.Client{
 			Timeout: timeout,
@@ -30,7 +34,12 @@ func (c *Client) request(ctx context.Context, method, path string) (*http.Respon
 		return nil, err
 	}
 
-	req.Header.Set("Authorization", "Bearer "+c.accessToken)
+	accessToken, err := c.accessToken.Token(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Set("Authorization", "Bearer "+accessToken)
 
 	res, err := c.httpClient.Do(req)
 	if err != nil {

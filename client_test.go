@@ -19,7 +19,7 @@ func newTestClient(t *testing.T, handler http.HandlerFunc) *Client {
 
 func TestNewClient(t *testing.T) {
 	expected := &Client{
-		accessToken: "testaccesstoken",
+		accessToken: StaticToken("testaccesstoken"),
 		baseURL:     "https://api.spotify.com",
 		httpClient: &http.Client{
 			Timeout: 10 * time.Second,
